@@ -46,9 +46,12 @@ const URL_SCHEME = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
  *
  * Protocol-relative (`//evil.example`) is rejected on purpose: it inherits the
  * current scheme and silently leaves the origin, which also bypasses the
- * `https`-only assumptions above.
+ * `https`-only assumptions above. Backslashes are rejected for the same
+ * reason — the URL parser normalises `\` to `/` for http(s), so `/\evil.example`
+ * (or `\evil.example`) resolves to `https://evil.example/`.
  */
 const isSafeLink = (value: string): boolean => {
+  if (value.includes('\\')) return false;
   if (value.startsWith('#')) return true;
   if (value.startsWith('//')) return false;
   if (value.startsWith('/')) return true;
@@ -61,12 +64,28 @@ const isSafeLink = (value: string): boolean => {
 
 /** */
 export const getCanonical = (path = ''): string | URL => {
-  const url = String(new URL(path, SITE.site));
+  const fallback = String(new URL('/', SITE.site));
 
-  // `new URL` happily resolves `javascript:`/`data:` and returns it verbatim,
-  // which would put an executable URL in the canonical link.
-  if (!SAFE_URL_PROTOCOLS.includes(new URL(url).protocol)) {
-    return String(new URL('/', SITE.site));
+  let url: string;
+  let parsed: URL;
+  try {
+    parsed = new URL(path, SITE.site);
+    url = String(parsed);
+  } catch {
+    // `new URL` throws on input it cannot resolve at all (e.g. `https://`).
+    return fallback;
+  }
+
+  // `new URL` keeps whatever scheme it is given, so `javascript:alert(1)` would
+  // resolve to itself and land in the canonical/og:url attributes verbatim.
+  if (!SAFE_URL_PROTOCOLS.includes(parsed.protocol)) {
+    return fallback;
+  }
+
+  // Belt and braces for origin escapes such as `/\evil.example`, which the URL
+  // parser normalises to another host while still reporting an https protocol.
+  if (SITE.site && parsed.origin !== new URL(String(SITE.site)).origin) {
+    return fallback;
   }
 
   if (SITE.trailingSlash == false && path && url.endsWith('/')) {
