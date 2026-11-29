@@ -1,4 +1,30 @@
+# Keep the build context minimal: everything copied in is either baked into a
+# layer (`COPY . .`) or readable by any build step.
+#
+# Secrets: `COPY . .` would otherwise bake a local `.env` into the build stage.
+.env
+.env.*
+!.env.example
+
+# VCS metadata — never needed to build, and carries the full history.
+.git/
+.gitignore
+.gitattributes
+
+# Build output and caches — regenerated inside the image.
 dist/
+.astro/
 node_modules/
+.pulse/
+screenshots/
+
+# Editor / OS noise.
 .vscode/
+.idea/
+.DS_Store
 .github/
+
+Dockerfile
+Dockerfile.*
+docker-compose*.yml
+.dockerignore
