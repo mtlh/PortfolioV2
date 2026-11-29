@@ -1,0 +1,74 @@
+# Keeps the dependency surface patched. `npm audit` is clean today, but nothing
+# in the repo notices the day a CVE lands in a transitive package, and the
+# action pins are commit SHAs that no longer follow their tags on their own.
+version: 2
+
+updates:
+  # Runtime and build dependencies. Grouped so a weekly PR is reviewable
+  # instead of a dozen one-line PRs.
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/London
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    groups:
+      production-dependencies:
+        applies-to: version-updates
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      development-dependencies:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    # Majors stay ungrouped: they need individual review.
+    #
+    # `update-types` inside `ignore` only filters *version* updates. Dependabot
+    # still raises a security update for these packages whatever the version
+    # delta, so a CVE fixed only in a new Astro major is not suppressed.
+    # (`applies-to` is not valid on an `ignore` rule - only on `groups`.)
+    ignore:
+      # Astro integrations move in lockstep with the Astro minor; a stray major
+      # bump of a single integration breaks the build rather than securing it.
+      - dependency-name: astro
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@astrojs/*'
+        update-types:
+          - version-update:semver-major
+
+  # Keeps the commit-SHA pins in .github/workflows current: Dependabot moves
+  # the SHA and the trailing `# vX.Y.Z` comment together.
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/London
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns:
+          - '*'
+
+  # Base images. The container build pins them as `name:tag@sha256:...`, which
+  # is the form Dependabot can move (tag and digest together). A floating tag
+  # alone matches none of the tag schemas it understands, so this entry only
+  # does anything once the digests are in the Dockerfile.
+  - package-ecosystem: docker
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/London
+    open-pull-requests-limit: 3
