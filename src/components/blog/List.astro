@@ -10,9 +10,10 @@ const { posts } = Astro.props;
 ---
 
 <ul>
-  {posts.map((post) => (
+  {posts.map((post, index) => (
     <li class="mb-12 md:mb-20">
-      <Item post={post} />
+      {/* Only the first card is above the fold; it is the listing's LCP image. */}
+      <Item post={post} priority={index === 0} />
     </li>
   ))}
 </ul>

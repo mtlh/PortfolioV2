@@ -12,13 +12,17 @@ const { label, class: className = '' } = Astro.props;
   text as its `alt`. The wrapper is not focusable and the tooltip is hidden
   from assistive technology so a screen reader user is not given dozens of
   redundant tab stops and duplicate announcements.
+
+  The tooltip is a pseudo-element rather than a <span> so a page with dozens of
+  skills does not add a DOM node for every hidden label (Lighthouse warns above
+  800 elements).
 */}
-<div class:list={['group relative inline-block w-fit justify-self-center rounded-sm', className]}>
+<div
+  class:list={[
+    'relative inline-block w-fit justify-self-center rounded-sm after:pointer-events-none after:absolute after:bottom-0 after:right-0 after:z-20 after:hidden after:translate-x-1/2 after:translate-y-1/2 after:whitespace-nowrap after:rounded-md after:bg-linear-to-r after:from-blue-600 after:to-blue-700 after:px-2 after:py-1 after:text-xs after:leading-none after:text-white after:shadow-lg after:content-[attr(data-tooltip)] hover:after:block focus-within:after:block',
+    className,
+  ]}
+  data-tooltip={label}
+>
   <slot />
-  <span
-    class="pointer-events-none absolute bottom-0 right-0 z-20 hidden translate-x-1/2 translate-y-1/2 whitespace-nowrap rounded-md bg-linear-to-r from-blue-600 to-blue-700 px-2 py-1 text-xs leading-none text-white shadow-lg group-hover:block group-focus-within:block"
-    aria-hidden="true"
-  >
-    {label}
-  </span>
 </div>

@@ -15,6 +15,12 @@ const { post } = Astro.props;
 const image = await findImage(post.image);
 
 const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : '';
+
+// Cards sit in a 4-column grid from `lg` and a 2-column grid from `md`, so the
+// rendered image is far narrower than the 900 px source. A tighter `sizes`
+// stops the browser from downloading the largest variant for every card.
+const imageSizes = '(min-width: 1024px) 230px, (min-width: 768px) 42vw, calc(100vw - 64px)';
+const imageWidths = [280, 320, 400, 480, 640, 900];
 ---
 
 <article class="mb-6 mx-4 transition intersect-once intersect-quarter motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade">
@@ -29,10 +35,10 @@ const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : 
             <Image
               src={image}
               class="block h-full w-full object-cover transition-opacity duration-200 hover:opacity-90 group-focus-visible:opacity-90"
-              widths={[400, 900]}
+              widths={imageWidths}
               width={900}
               height={506}
-              sizes="(max-width: 900px) 400px, 900px"
+              sizes={imageSizes}
               alt={post.title}
               format="webp"
               loading="lazy"
@@ -43,10 +49,10 @@ const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : 
           <Image
             src={image}
             class="block h-full w-full object-cover"
-            widths={[400, 900]}
+            widths={imageWidths}
             width={900}
             height={506}
-            sizes="(max-width: 900px) 400px, 900px"
+            sizes={imageSizes}
             alt={post.title}
             format="webp"
             loading="lazy"
