@@ -1,0 +1,67 @@
+# Keeps the dependency surface patched. `npm audit` is clean today, but nothing
+# in the repo notices the day a CVE lands in a transitive package, and the
+# action pins in .github/workflows are commit SHAs that no longer follow their
+# tags on their own.
+version: 2
+
+updates:
+  # Runtime and build dependencies. Grouped so a weekly PR is reviewable
+  # instead of a dozen one-line PRs.
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/London
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    groups:
+      production-dependencies:
+        applies-to: version-updates
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      development-dependencies:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    # Majors stay ungrouped: they need individual review.
+    ignore:
+      # Astro integrations move in lockstep with the Astro minor; a stray major
+      # bump of a single integration breaks the build rather than securing it.
+      - dependency-name: astro
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@astrojs/*'
+        update-types:
+          - version-update:semver-major
+
+  # Keeps the SHA pins in .github/workflows current. Dependabot rewrites the
+  # SHA and the trailing `# vX` comment together.
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/London
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns:
+          - '*'
+
+  # Base images are pinned by digest in the Dockerfile; this is what moves them.
+  - package-ecosystem: docker
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/London
+    open-pull-requests-limit: 3
