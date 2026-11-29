@@ -15,6 +15,17 @@ const { post } = Astro.props;
 const image = await findImage(post.image);
 
 const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : '';
+
+// Cards sit in a 4-column grid from `lg` and a 2-column grid from `md`. The
+// homepage's "Latest Posts" grid zeroes each card's inline margin, so its
+// columns are 32px wider than the related-posts grid; the calc below tracks
+// the homepage width exactly (226px at 1024, 290px at 1280). Related posts,
+// which keep the 32px margin, may pick one bucket larger than needed. A
+// tighter `sizes` stops the browser from downloading the largest variant for
+// every card.
+const imageSizes =
+  '(min-width: 1280px) 290px, (min-width: 1024px) calc((100vw - 120px) / 4), (min-width: 768px) 42vw, calc(100vw - 64px)';
+const imageWidths = [280, 320, 400, 480, 640, 900];
 ---
 
 <article class="mb-6 mx-4 transition intersect-once intersect-quarter motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade">
@@ -29,10 +40,10 @@ const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : 
             <Image
               src={image}
               class="block h-full w-full object-cover transition-opacity duration-200 hover:opacity-90 group-focus-visible:opacity-90"
-              widths={[400, 900]}
+              widths={imageWidths}
               width={900}
               height={506}
-              sizes="(max-width: 900px) 400px, 900px"
+              sizes={imageSizes}
               alt={post.title}
               format="webp"
               loading="lazy"
@@ -43,10 +54,10 @@ const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : 
           <Image
             src={image}
             class="block h-full w-full object-cover"
-            widths={[400, 900]}
+            widths={imageWidths}
             width={900}
             height={506}
-            sizes="(max-width: 900px) 400px, 900px"
+            sizes={imageSizes}
             alt={post.title}
             format="webp"
             loading="lazy"

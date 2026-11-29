@@ -13,12 +13,23 @@ import { getFormattedDate, getISODate } from '~/utils/utils';
 
 export interface Props {
   post: Post;
+  /** Marks the first card, whose image is the listing's LCP candidate. */
+  priority?: boolean;
 }
 
-const { post } = Astro.props;
+const { post, priority = false } = Astro.props;
 const image = (await findImage(post.image)) as ImageMetadata | undefined;
 
 const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : '';
+
+// The image occupies one column of the two-column card from `md` up, and the
+// full row below it. Matching `sizes` to that layout lets the browser choose a
+// variant near the rendered width instead of always taking the 900 px file.
+const imageSizes = '(min-width: 1024px) 408px, (min-width: 768px) 45vw, calc(100vw - 48px)';
+// The top of `srcset` is tuned to the 1.75 DPR Lighthouse uses for mobile:
+// 364 px × 1.75 ≈ 637 (640w) and 380 px × 1.75 ≈ 665 (680w). `420w` keeps the
+// desktop column from falling through to a 2× larger file.
+const imageWidths = [400, 420, 480, 640, 680, 900];
 ---
 
 <article
@@ -32,13 +43,14 @@ const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : 
             <Image
               src={image}
               class="absolute inset-0 object-cover w-full h-full mb-6 rounded shadow-lg bg-gray-400 dark:bg-slate-700"
-              widths={[400, 900]}
+              widths={imageWidths}
               width={900}
               height={506}
-              sizes="(max-width: 900px) 400px, 900px"
+              sizes={imageSizes}
               alt={post.title}
               format="webp"
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchpriority={priority ? 'high' : undefined}
               decoding="async"
             />
           )}
@@ -50,13 +62,14 @@ const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : 
           <Image
             src={image}
             class="absolute inset-0 object-cover w-full h-full mb-6 rounded shadow-lg bg-gray-400 dark:bg-slate-700"
-            widths={[400, 900]}
+            widths={imageWidths}
             width={900}
             height={506}
-            sizes="(max-width: 900px) 400px, 900px"
+            sizes={imageSizes}
             alt={post.title}
             format="webp"
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            fetchpriority={priority ? 'high' : undefined}
             decoding="async"
           />
         )}
