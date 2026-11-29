@@ -29,6 +29,16 @@ const fieldClass =
       method="POST"
       aria-labelledby="contact-heading"
     >
+      {/*
+        Formspree honeypot. Bots fill in every field they can find; a human
+        never sees or focuses this one. Every real submission still sends
+        `_gotcha=` (empty), which Formspree treats as "not filled"; a value in
+        it means a bot, and the submission is discarded server-side. Keeps the
+        inbox - and the Formspree quota - clear of automated posts to a public
+        endpoint. `display:none` is what actually hides it; the tabindex and
+        aria-hidden are belt-and-braces on top.
+      */}
+      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden" />
       <div class="flex flex-wrap -mx-3">
         <div class="w-full md:w-1/2 p-3">
           <label
