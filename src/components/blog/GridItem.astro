@@ -19,7 +19,7 @@ const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : 
 // Cards sit in a 4-column grid from `lg` and a 2-column grid from `md`. The
 // homepage's "Latest Posts" grid zeroes each card's inline margin, so its
 // columns are 32px wider than the related-posts grid; the calc below tracks
-// the homepage width exactly (230px at 1024, 290px at 1280). Related posts,
+// the homepage width exactly (226px at 1024, 290px at 1280). Related posts,
 // which keep the 32px margin, may pick one bucket larger than needed. A
 // tighter `sizes` stops the browser from downloading the largest variant for
 // every card.
