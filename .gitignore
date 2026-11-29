@@ -16,8 +16,12 @@ pnpm-debug.log*
 
 
 # environment variables
+# Cover every dotenv variant, not just the two names the framework template
+# happened to list: `.env.local` is the file people actually keep their real
+# keys in (Astro/Vite load it above `.env`), and it was not ignored.
 .env
-.env.production
+.env.*
+!.env.example
 
 # macOS-specific files
 .DS_Store
