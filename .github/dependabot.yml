@@ -1,7 +1,6 @@
 # Keeps the dependency surface patched. `npm audit` is clean today, but nothing
 # in the repo notices the day a CVE lands in a transitive package, and the
-# action pins in .github/workflows are commit SHAs that no longer follow their
-# tags on their own.
+# action pins are commit SHAs that no longer follow their tags on their own.
 version: 2
 
 updates:
@@ -30,6 +29,11 @@ updates:
           - minor
           - patch
     # Majors stay ungrouped: they need individual review.
+    #
+    # `update-types` inside `ignore` only filters *version* updates. Dependabot
+    # still raises a security update for these packages whatever the version
+    # delta, so a CVE fixed only in a new Astro major is not suppressed.
+    # (`applies-to` is not valid on an `ignore` rule - only on `groups`.)
     ignore:
       # Astro integrations move in lockstep with the Astro minor; a stray major
       # bump of a single integration breaks the build rather than securing it.
@@ -40,8 +44,8 @@ updates:
         update-types:
           - version-update:semver-major
 
-  # Keeps the SHA pins in .github/workflows current. Dependabot rewrites the
-  # SHA and the trailing `# vX` comment together.
+  # Keeps the commit-SHA pins in .github/workflows current: Dependabot moves
+  # the SHA and the trailing `# vX.Y.Z` comment together.
   - package-ecosystem: github-actions
     directory: '/'
     schedule:
@@ -56,7 +60,10 @@ updates:
         patterns:
           - '*'
 
-  # Base images are pinned by digest in the Dockerfile; this is what moves them.
+  # Base images. The container build pins them as `name:tag@sha256:...`, which
+  # is the form Dependabot can move (tag and digest together). A floating tag
+  # alone matches none of the tag schemas it understands, so this entry only
+  # does anything once the digests are in the Dockerfile.
   - package-ecosystem: docker
     directory: '/'
     schedule:
