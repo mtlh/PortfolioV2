@@ -30,20 +30,13 @@ updates:
           - minor
           - patch
     # Majors stay ungrouped: they need individual review.
-    #
-    # `applies-to: version-updates` matters here. An `ignore` rule defaults to
-    # covering *both* version and security updates, so without it these rules
-    # would also suppress a Dependabot security PR that happens to be a major
-    # bump - the one case where we would want it anyway.
     ignore:
       # Astro integrations move in lockstep with the Astro minor; a stray major
       # bump of a single integration breaks the build rather than securing it.
       - dependency-name: astro
-        applies-to: version-updates
         update-types:
           - version-update:semver-major
       - dependency-name: '@astrojs/*'
-        applies-to: version-updates
         update-types:
           - version-update:semver-major
 
