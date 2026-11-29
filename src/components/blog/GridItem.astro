@@ -16,10 +16,15 @@ const image = await findImage(post.image);
 
 const link = APP_BLOG?.post?.isEnabled ? getPermalink(post.permalink, 'post') : '';
 
-// Cards sit in a 4-column grid from `lg` and a 2-column grid from `md`, so the
-// rendered image is far narrower than the 900 px source. A tighter `sizes`
-// stops the browser from downloading the largest variant for every card.
-const imageSizes = '(min-width: 1024px) 230px, (min-width: 768px) 42vw, calc(100vw - 64px)';
+// Cards sit in a 4-column grid from `lg` and a 2-column grid from `md`. The
+// homepage's "Latest Posts" grid zeroes each card's inline margin, so its
+// columns are 32px wider than the related-posts grid; the calc below tracks
+// the homepage width exactly (230px at 1024, 290px at 1280). Related posts,
+// which keep the 32px margin, may pick one bucket larger than needed. A
+// tighter `sizes` stops the browser from downloading the largest variant for
+// every card.
+const imageSizes =
+  '(min-width: 1280px) 290px, (min-width: 1024px) calc((100vw - 120px) / 4), (min-width: 768px) 42vw, calc(100vw - 64px)';
 const imageWidths = [280, 320, 400, 480, 640, 900];
 ---
 
