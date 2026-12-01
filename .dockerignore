@@ -1,7 +1,8 @@
-# Keep the build context minimal: everything copied in is either baked into a
-# layer (`COPY . .`) or readable by any build step.
+# Keep the build context small. The Dockerfile copies only the paths
+# `astro build` needs, so these rules mainly avoid shipping secrets and large
+# artifacts to the daemon on every build.
 #
-# Secrets: `COPY . .` would otherwise bake a local `.env` into the build stage.
+# Secrets: never send a local `.env` to the daemon or bake it into a layer.
 .env
 .env.*
 !.env.example
@@ -22,8 +23,26 @@ screenshots/
 .vscode/
 .idea/
 .DS_Store
+
+# Docs and tooling that `astro build` does not read. Keeping them out of the
+# context means a README or lint-config edit cannot affect the image.
+README.md
+LICENSE.md
+AGENTS.md
+.editorconfig
+.nvmrc
+.prettierignore
+.prettierrc.mjs
+eslint.config.js
+.pulse.json
+netlify.toml
+vercel.json
+sandbox.config.json
+.stackblitzrc
+vscode.tailwind.json
 .github/
 
+# The container definition itself is never needed inside the build.
 Dockerfile
 Dockerfile.*
 docker-compose*.yml
