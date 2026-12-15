@@ -48,9 +48,12 @@ checking out the branch.
   - **Desktop** (1440×900) and **mobile** (390×844).
   - **Light and dark** themes when the change touches colours, contrast or theming.
 - State the route, viewport and theme under each screenshot so it is unambiguous.
-- Attach screenshots to the PR by dragging them into the description or a comment;
-  GitHub uploads and embeds them. Do **not** commit them: `screenshots/` is gitignored
-  and captures are working artifacts.
+- Attach screenshots to the PR with GitHub CLI (`gh` 2.99.0+; this machine has
+  2.107.0): `gh pr create --body-file body.md --attach "screenshots/before.png#Before — <route, viewport, theme>"`
+  (repeat `--attach` per file; local paths in the body are rewritten to
+  GitHub-hosted URLs). Or drag them into the description or a comment in the
+  browser; GitHub uploads and embeds them either way. Do **not** commit them:
+  `screenshots/` is gitignored and captures are working artifacts.
 - If a PR genuinely has no visual impact, say so explicitly ("No visual changes") and
   explain why screenshots are not applicable.
 
