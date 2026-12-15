@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PULSE_VERSION: "0.2.1"
+  PULSE_VERSION: "0.3.0"
   PULSE_URL: "https://mtlh.vercel.app/"
   PULSE_BASELINE: ".pulse/production-baseline.json"
   PULSE_SUMMARY: ".pulse/production-summary.md"
@@ -39,6 +39,10 @@ jobs:
         with:
           node-version: 22
 
+      # The command action times `npm run build`, so dependencies must be
+      # installed even though this workflow never serves the build.
+      - run: npm ci
+
       - name: Wait for the production alias
         run: |
           for _ in $(seq 1 30); do
@@ -58,11 +62,14 @@ jobs:
           restore-keys: |
             pulse-production-baseline-
 
+      - name: Doctor
+        run: npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" doctor --baseline "$PULSE_BASELINE"
+
       - name: Audit production
         id: audit
         run: |
           mkdir -p .pulse
-          npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit "$PULSE_URL" \
+          npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit \
             --baseline "$PULSE_BASELINE" \
             --summary "$PULSE_SUMMARY" \
             --github-output \

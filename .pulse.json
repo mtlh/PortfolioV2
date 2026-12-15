@@ -1,38 +1,54 @@
 {
   "preset": "mobile",
   "runs": 3,
-  "urls": ["https://mtlh.vercel.app"],
-  "budgets": {
-    "lcp": {
-      "max": 2500,
-      "regression": 10
+  "urls": [],
+  "actions": [
+    {
+      "name": "home",
+      "label": "Home page load",
+      "kind": "page",
+      "url": "https://mtlh.vercel.app/"
     },
-    "cls": {
-      "max": 0.05,
-      "regression": 20
+    {
+      "name": "home-interaction",
+      "label": "Home interaction",
+      "kind": "ui",
+      "url": "https://mtlh.vercel.app/",
+      "steps": [
+        { "action": "waitFor", "selector": "#main-content", "metric": "contentVisible" },
+        { "action": "scroll", "selector": "#skills", "metric": "scrollToSkills" },
+        { "action": "waitFor", "selector": "#skills", "metric": "skillsVisible" },
+        { "action": "scroll", "selector": "#projects", "metric": "scrollToProjects" }
+      ],
+      "budgets": {
+        "duration": { "max": "1s", "regression": 50 },
+        "contentVisible": { "max": "500ms", "regression": 50, "label": "Content visible" },
+        "scrollToSkills": { "max": "500ms", "severity": "warn", "label": "Scroll to skills" },
+        "skillsVisible": { "max": "500ms", "severity": "warn", "label": "Skills visible" },
+        "scrollToProjects": { "max": "500ms", "severity": "warn", "label": "Scroll to projects" }
+      }
     },
-    "tbt": {
-      "max": 200,
-      "severity": "warn"
-    },
-    "js": {
-      "max": 50000,
-      "regression": 10
-    },
-    "images": {
-      "max": 100000,
-      "regression": 10
-    },
-    "requests": {
-      "max": 56,
-      "regression": 20
-    },
-    "a11y": {
-      "maxViolations": 0,
-      "maxNew": 0
+    {
+      "name": "production-build",
+      "label": "Production build",
+      "kind": "command",
+      "command": "node",
+      "args": ["scripts/pulse-build.mjs"],
+      "runs": 1,
+      "timeoutMs": 300000,
+      "budgets": {
+        "duration": { "max": "1m", "regression": 25, "severity": "warn", "label": "Build time" }
+      }
     }
+  ],
+  "budgets": {
+    "lcp": { "max": 2500, "regression": 10 },
+    "cls": { "max": 0.05, "regression": 20 },
+    "tbt": { "max": 200, "severity": "warn" },
+    "js": { "max": 50000, "regression": 10 },
+    "images": { "max": 100000, "regression": 10 },
+    "requests": { "max": 56, "regression": 20 },
+    "a11y": { "maxViolations": 0, "maxNew": 0 }
   },
-  "report": {
-    "outDir": ".pulse"
-  }
+  "report": { "outDir": ".pulse" }
 }
