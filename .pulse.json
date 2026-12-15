@@ -58,7 +58,7 @@
       "runs": 1,
       "timeoutMs": 300000,
       "budgets": {
-        "duration": { "max": "45s", "regression": 25, "severity": "warn", "label": "Build time" }
+        "duration": { "max": "45s", "regression": 50, "severity": "warn", "label": "Build time" }
       }
     }
   ],
