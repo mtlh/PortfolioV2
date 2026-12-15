@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PULSE_VERSION: "0.2.1"
+  PULSE_VERSION: "0.3.0"
   # Audit the production build from this commit, not the Vercel deployment. The
   # local URL is identical on main and pull requests, which keeps the baseline
   # key (the audited URL) comparable and avoids Vercel preview authentication.
@@ -61,6 +61,15 @@ jobs:
           echo "Preview server did not start at $PULSE_URL" >&2
           exit 1
 
+      # 0.3.0 actions model: a positional audit URL only replaces `urls`, it
+      # does not retarget page/ui actions, so generate the local config with
+      # every action URL repointed at the preview server (see the script).
+      - name: Generate the local Pulse config
+        run: node scripts/pulse-local.mjs "$PULSE_URL"
+
+      - name: Doctor
+        run: npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" doctor --config .pulse/local.pulse.json
+
       - name: Restore baseline
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -73,7 +82,7 @@ jobs:
         id: audit
         run: |
           mkdir -p .pulse
-          npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit "$PULSE_URL" \
+          npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit --config .pulse/local.pulse.json \
             --summary "$PULSE_SUMMARY" \
             --github-output \
             --no-fail \
