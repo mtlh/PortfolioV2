@@ -1,6 +1,7 @@
 {
   "preset": "mobile",
   "runs": 3,
+  "concurrency": 1,
   "urls": [],
   "actions": [
     {
@@ -8,6 +9,26 @@
       "label": "Home page load",
       "kind": "page",
       "url": "https://mtlh.vercel.app/"
+    },
+    {
+      "name": "blog",
+      "label": "Blog index load",
+      "kind": "page",
+      "url": "https://mtlh.vercel.app/blog",
+      "expect": { "finalPath": "/blog" },
+      "budgets": {
+        "images": { "max": 61440, "regression": 10 }
+      }
+    },
+    {
+      "name": "blog-post",
+      "label": "Blog post load (Filmfront case study)",
+      "kind": "page",
+      "url": "https://mtlh.vercel.app/filmfront-casestudy",
+      "expect": { "finalPath": "/filmfront-casestudy" },
+      "budgets": {
+        "images": { "max": 32768, "regression": 10 }
+      }
     },
     {
       "name": "home-interaction",
@@ -21,11 +42,11 @@
         { "action": "scroll", "selector": "#projects", "metric": "scrollToProjects" }
       ],
       "budgets": {
-        "duration": { "max": "1s", "regression": 50 },
-        "contentVisible": { "max": "500ms", "regression": 50, "label": "Content visible" },
-        "scrollToSkills": { "max": "500ms", "severity": "warn", "label": "Scroll to skills" },
-        "skillsVisible": { "max": "500ms", "severity": "warn", "label": "Skills visible" },
-        "scrollToProjects": { "max": "500ms", "severity": "warn", "label": "Scroll to projects" }
+        "duration": { "max": "700ms", "regression": 50 },
+        "contentVisible": { "max": "250ms", "regression": 100, "label": "Content visible" },
+        "scrollToSkills": { "max": "100ms", "severity": "warn", "label": "Scroll to skills" },
+        "skillsVisible": { "max": "100ms", "severity": "warn", "label": "Skills visible" },
+        "scrollToProjects": { "max": "100ms", "severity": "warn", "label": "Scroll to projects" }
       }
     },
     {
@@ -37,17 +58,17 @@
       "runs": 1,
       "timeoutMs": 300000,
       "budgets": {
-        "duration": { "max": "1m", "regression": 25, "severity": "warn", "label": "Build time" }
+        "duration": { "max": "45s", "regression": 25, "severity": "warn", "label": "Build time" }
       }
     }
   ],
   "budgets": {
-    "lcp": { "max": 2500, "regression": 10 },
+    "lcp": { "max": 1600, "regression": 10 },
     "cls": { "max": 0.05, "regression": 20 },
     "tbt": { "max": 200, "severity": "warn" },
-    "js": { "max": 50000, "regression": 10 },
-    "images": { "max": 100000, "regression": 10 },
-    "requests": { "max": 56, "regression": 20 },
+    "js": { "max": 1024, "regression": 10 },
+    "images": { "max": 20480, "regression": 10 },
+    "requests": { "max": 16, "regression": 20 },
     "a11y": { "maxViolations": 0, "maxNew": 0 }
   },
   "report": { "outDir": ".pulse" }
