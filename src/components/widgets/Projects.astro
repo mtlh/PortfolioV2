@@ -44,13 +44,16 @@ type Skill = {
 };
 
 // Centralised project data to make edits easy: title, description, images, links and skills.
+// Each `imageBgClass` is the exact colour sampled from the top-centre of that
+// project's thumbnail, so the mac-style window bar melts into the screenshot
+// instead of clashing with it. Update the colour if a thumbnail is replaced.
 const projects: Project[] = [
   {
     title: 'PremPredict',
     description:
       'University final year project; predict upcoming Premier League fixtures per gameweek and directly compare scores across the league season.',
     image: premThumb,
-    imageBgClass: 'bg-slate-900 text-slate-100',
+    imageBgClass: 'bg-[#020711]',
     liveUrl: 'https://prempredict.vercel.app/',
     liveIcon: 'tabler:ball-football',
     githubUrl: null, // private for now
@@ -67,7 +70,7 @@ const projects: Project[] = [
     description:
       'Fully featured e-commerce application, favourite and add shoes to your cart. Sort products using price, brand, type and search for your preferred fit.',
     image: spouraThumb,
-    imageBgClass: 'bg-slate-100 text-slate-900',
+    imageBgClass: 'bg-white',
     liveUrl: 'https://spoura-frontend.vercel.app/',
     liveIcon: 'tabler:basket',
     githubUrl: 'https://github.com/mtlh/SpouraPreactGo',
@@ -85,7 +88,7 @@ const projects: Project[] = [
     description:
       'Movie site made using TMDb API that allows users to search new movies, TV shows and actors, create lists and answer trivia questions.',
     image: filmfrontThumb,
-    imageBgClass: 'bg-zinc-900 text-slate-100',
+    imageBgClass: 'bg-[#18181a]',
     liveUrl: 'https://filmfront.vercel.app/',
     liveIcon: 'tabler:movie',
     githubUrl: 'https://github.com/mtlh/FilmFront',
@@ -102,7 +105,7 @@ const projects: Project[] = [
     description:
       'ISA, pension and shares in one place, valued daily at closing prices — performance vs benchmarks, allocation charts, goals, retirement projection, custom dashboards and a downloadable desktop app.',
     image: olantisThumb,
-    imageBgClass: 'bg-[#0a0a0a] text-white',
+    imageBgClass: 'bg-[#050407]',
     liveUrl: 'https://olantis.vercel.app/',
     liveIcon: 'tabler:chart-line',
     githubUrl: 'https://github.com/mtlh/olantis',
