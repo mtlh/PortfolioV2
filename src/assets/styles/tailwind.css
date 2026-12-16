@@ -120,12 +120,16 @@
       url('/herobackground.webp');
   }
 
-  /* Minimal replacement for the single daisyUI class used by Projects.astro. */
+  /*
+   * Minimal replacement for the single daisyUI class used by Projects.astro,
+   * styled as macOS window chrome: a thin bar with red/yellow/green
+   * traffic-light dots (12px, 10px apart).
+   */
   .mockup-window {
     position: relative;
     display: flex;
     flex-direction: column;
-    padding-top: 1.25rem;
+    padding-top: 0.5rem;
     border-radius: 1rem;
     overflow: auto hidden;
     border-color: var(--color-gray-200);
@@ -139,13 +143,13 @@
     width: 0.75rem;
     height: 0.75rem;
     aspect-ratio: 1;
-    margin-bottom: 1rem;
+    margin-bottom: 0.5rem;
+    margin-left: 1rem;
     border-radius: 9999px;
-    opacity: 0.3;
+    background-color: #ff5f57;
     box-shadow:
-      1.4em 0,
-      2.8em 0,
-      4.2em 0;
+      1.375rem 0 #febc2e,
+      2.75rem 0 #28c840;
   }
 }
 
