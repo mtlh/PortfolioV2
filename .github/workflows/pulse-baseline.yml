@@ -1,0 +1,58 @@
+name: Pulse baseline
+
+# Records the baseline for merged main. This workflow is the only writer of
+# baseline.json; pulse-pr.yml only ever reads the artifact it uploads.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PULSE_VERSION: '0.4.0'
+  PULSE_BASE_URL: http://127.0.0.1:4321
+
+jobs:
+  baseline:
+    name: Record the main baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Build THIS branch (main) into its production bundle.
+      - run: npm run build
+
+      # Capture, do not gate: PRs already passed the gate before merging, so
+      # this job records merged main with --fail-on none. An audit that cannot
+      # run at all still fails the job (exit 2) and no partial baseline is
+      # written, so the previous artifact stays in place.
+      - name: Record the baseline from the main build
+        run: |
+          npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit \
+            --base-url "$PULSE_BASE_URL" \
+            --start "npm run preview -- --host 127.0.0.1 --port 4321" \
+            --wait-for "$PULSE_BASE_URL/" \
+            --update-baseline \
+            --fail-on none \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pulse-baseline
+          path: .pulse/baseline.json
+          if-no-files-found: error
+          retention-days: 90
