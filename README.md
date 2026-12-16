@@ -98,16 +98,16 @@ full HTML report is uploaded as the `pulse-report` artifact.
 Pushes to `main` and manual runs of
 [`.github/workflows/pulse-baseline.yml`](./.github/workflows/pulse-baseline.yml) build merged
 `main`, serve it locally the same way and record `.pulse/baseline.json` as the `pulse-baseline`
-workflow artifact with `--update-baseline --fail-on none`. That workflow is the only baseline
-writer; the committed `.pulse.json` keeps canonical production URLs, and `--base-url` keeps them
-as baseline keys while fetching the local build.
+workflow artifact with `--update-baseline --fail-on none`. Each run downloads the previous
+main baseline first, so the step summary tracks the benchmark delta across merges; it is a
+capture, never a gate. That workflow is the only baseline writer; the committed `.pulse.json`
+keeps canonical production URLs, and `--base-url` keeps them as baseline keys while fetching
+the local build.
 
-Production is audited separately as a smoke check: once Vercel reports a successful
-**Production** deployment or when started manually,
-[`.github/workflows/pulse-production.yml`](./.github/workflows/pulse-production.yml) audits
-`https://mtlh.vercel.app/` against the committed `.pulse.json` as-is, gating absolute budgets
-only. It never compares against or updates the CI baseline artifact. It runs after the deploy,
-so it reports rather than blocks a release. It can also be started manually from the Actions tab.
+Production is not audited by CI: the PR gate and main baseline compare local production
+builds in the same environment, on a pinned local port. `npm run pulse` remains available for
+an ad-hoc production smoke check against absolute budgets only, but it is never compared with
+the CI baseline artifact.
 
 ### Deployments
 
