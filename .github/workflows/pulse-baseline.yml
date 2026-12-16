@@ -1,7 +1,9 @@
 name: Pulse baseline
 
 # Records the baseline for merged main. This workflow is the only writer of
-# baseline.json; pulse-pr.yml only ever reads the artifact it uploads.
+# baseline.json; pulse-pr.yml only ever reads the artifact it uploads. Each run
+# also downloads the previous main baseline first so the report tracks the
+# benchmark delta across merges (capture only: --fail-on none never gates main).
 on:
   push:
     branches:
@@ -10,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   PULSE_VERSION: '0.4.0'
@@ -36,8 +39,29 @@ jobs:
       # Build THIS branch (main) into its production bundle.
       - run: npm run build
 
+      # Download the previous main baseline so the audit compares the merged
+      # build against the previous benchmark before overwriting the artifact.
+      # The very first run has no previous artifact; it simply seeds one.
+      - name: Download previous main baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --workflow pulse-baseline.yml --branch main \
+            --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId')
+          if [ -n "$run_id" ] && [ "$run_id" != "null" ]; then
+            mkdir -p .pulse
+            if ! gh run download "$run_id" --name pulse-baseline --dir .pulse; then
+              rm -f .pulse/baseline.json
+              echo "::warning::Could not download the previous main baseline; recording a fresh capture."
+            fi
+          else
+            echo "No previous successful pulse-baseline run on main; seeding the first baseline."
+          fi
+
       # Capture, do not gate: PRs already passed the gate before merging, so
-      # this job records merged main with --fail-on none. An audit that cannot
+      # this job records merged main with --fail-on none. The summary still
+      # shows the delta against the previous main baseline. An audit that cannot
       # run at all still fails the job (exit 2) and no partial baseline is
       # written, so the previous artifact stays in place.
       - name: Record the baseline from the main build
