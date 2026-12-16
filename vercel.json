@@ -3,7 +3,8 @@
   "trailingSlash": false,
   "git": {
     "deploymentEnabled": {
-      "main": true
+      "main": true,
+      "**": false
     }
   },
   "github": {
