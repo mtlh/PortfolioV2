@@ -1,5 +1,8 @@
-name: Pulse production audit
+name: Pulse production smoke check
 
+# Post-deploy smoke check only. It audits the committed `.pulse.json` as-is
+# (no --base-url) against absolute budgets only: no baseline is restored,
+# compared or updated here. The PR gate compares local main vs local PR builds.
 on:
   deployment_status:
   workflow_dispatch:
@@ -8,19 +11,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: pulse-production
+  group: pulse-production-smoke
   cancel-in-progress: true
 
 env:
-  PULSE_VERSION: "0.3.0"
-  PULSE_URL: "https://mtlh.vercel.app/"
-  PULSE_BASELINE: ".pulse/production-baseline.json"
-  PULSE_SUMMARY: ".pulse/production-summary.md"
+  PULSE_VERSION: '0.4.0'
+  PULSE_URL: 'https://mtlh.vercel.app/'
+  PULSE_SUMMARY: .pulse/production-summary.md
   PULSE_SHA: ${{ github.event.deployment.sha || github.sha }}
 
 jobs:
-  audit:
-    name: Production performance, accessibility and weight
+  smoke:
+    name: Production smoke check (absolute budgets only)
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event.deployment_status.state == 'success' &&
@@ -38,9 +40,8 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+          cache: npm
 
-      # The command action times `npm run build`, so dependencies must be
-      # installed even though this workflow never serves the build.
       - run: npm ci
 
       - name: Wait for the production alias
@@ -54,49 +55,28 @@ jobs:
           echo "Production site did not respond at $PULSE_URL" >&2
           exit 1
 
-      - name: Restore production baseline
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ${{ env.PULSE_BASELINE }}
-          key: pulse-production-baseline-${{ env.PULSE_SHA }}
-          restore-keys: |
-            pulse-production-baseline-
-
-      - name: Doctor
-        run: npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" doctor --baseline "$PULSE_BASELINE"
-
-      - name: Audit production
+      # No --baseline, no --update-baseline: only absolute `max` budgets from
+      # the committed .pulse.json gate this smoke check.
+      - name: Audit production (absolute budgets only)
         id: audit
         run: |
           mkdir -p .pulse
           npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit \
-            --baseline "$PULSE_BASELINE" \
             --summary "$PULSE_SUMMARY" \
-            --github-output \
-            --no-fail \
-            --update-baseline
-          cat "$PULSE_SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+            --github-output
+
+      - name: Publish summary
+        if: always()
+        run: |
+          if [ -f "$PULSE_SUMMARY" ]; then
+            cat "$PULSE_SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pulse-production-report
-          path: .pulse/
-          if-no-files-found: ignore
-          include-hidden-files: true
+          path: .pulse/report.html
+          if-no-files-found: warn
           retention-days: 14
-
-      - name: Save production baseline
-        # Keep the last green production deployment as the comparison point.
-        if: steps.audit.outcome == 'success' && steps.audit.outputs.failed == 'false'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ${{ env.PULSE_BASELINE }}
-          key: pulse-production-baseline-${{ env.PULSE_SHA }}
-
-      - name: Fail when production budgets regress
-        if: steps.audit.outputs.failed == 'true'
-        run: |
-          echo "::error::Pulse reported production regressions. See the pulse-production-report artifact."
-          exit 1

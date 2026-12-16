@@ -30,9 +30,11 @@ Run `npm run check` and `npm run build` before opening a pull request.
   - **What changed** and **why**.
   - **How it was verified** (commands run, checks passed).
   - Any follow-up work or known limitations.
-- The Pulse workflow (`.github/workflows/pulse.yml`) builds the PR commit, audits the
-  production output and posts a sticky performance/accessibility comment. Address
-  regressions, or update `.pulse.json` when a new cost is intentional.
+- The Pulse baseline workflow (`.github/workflows/pulse-baseline.yml`) records the baseline
+  artifact from merged `main`; the PR workflow (`.github/workflows/pulse-pr.yml`) builds the PR
+  commit, audits it locally with `--require-baseline` against that artifact, and posts a sticky
+  performance/accessibility comment. Address regressions, or update `.pulse.json` when a new
+  cost is intentional. Never make a PR audit production as its gate.
 
 ### Visual verification screenshots
 
