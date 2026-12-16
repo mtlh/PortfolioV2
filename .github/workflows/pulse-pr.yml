@@ -1,4 +1,4 @@
-name: Pulse audit
+name: Pulse
 
 on:
   pull_request:
@@ -7,33 +7,28 @@ on:
       - synchronize
       - reopened
       - ready_for_review
-  push:
-    branches:
-      - main
-  workflow_dispatch:
 
+# The PR job only reads: the checkout, and the baseline artifact from main.
+# pull-requests: write is kept for the sticky PR summary comment.
 permissions:
   contents: read
+  actions: read
   pull-requests: write
 
 concurrency:
-  group: pulse-${{ github.event.pull_request.number || github.ref }}
+  group: pulse-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 env:
-  PULSE_VERSION: "0.3.0"
-  # Audit the production build from this commit, not the Vercel deployment. The
-  # local URL is identical on main and pull requests, which keeps the baseline
-  # key (the audited URL) comparable and avoids Vercel preview authentication.
-  PULSE_URL: "http://127.0.0.1:4321/"
-  PULSE_SUMMARY: ".pulse/summary.md"
+  PULSE_VERSION: '0.4.0'
+  PULSE_BASE_URL: http://127.0.0.1:4321
+  PULSE_SUMMARY: .pulse/summary.md
 
 jobs:
-  audit:
+  pulse:
     name: Performance, accessibility and weight
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -45,58 +40,59 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Fail fast, before building, when main has no baseline artifact at all.
+      # --require-baseline later checks that the downloaded file has a
+      # comparable entry for every target in this PR's config.
+      - name: Download main's baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --workflow pulse-baseline.yml --branch main \
+            --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId')
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "::error::No successful pulse-baseline run on main. Merge a change to main (or run the Pulse baseline workflow manually) to seed the baseline artifact."
+            exit 1
+          fi
+          gh run download "$run_id" --name pulse-baseline --dir .pulse
+          test -s .pulse/baseline.json
+
       - run: npm ci
 
+      # Build THIS branch — the PR head, not main, not production.
       - run: npm run build
 
-      - name: Serve the production build
-        run: |
-          npm run preview -- --port 4321 --host 127.0.0.1 &
-          for _ in $(seq 1 30); do
-            if curl -fsS "$PULSE_URL" > /dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Preview server did not start at $PULSE_URL" >&2
-          exit 1
-
-      # 0.3.0 actions model: a positional audit URL only replaces `urls`, it
-      # does not retarget page/ui actions, so generate the local config with
-      # every action URL repointed at the preview server (see the script).
-      - name: Generate the local Pulse config
-        run: node scripts/pulse-local.mjs "$PULSE_URL"
-
-      - name: Doctor
-        run: npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" doctor --config .pulse/local.pulse.json
-
-      - name: Restore baseline
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: .pulse/baseline.json
-          key: pulse-baseline-${{ github.sha }}
-          restore-keys: |
-            pulse-baseline-
-
-      - name: Audit
+      # No --update-baseline and no --no-fail: this run is compared against
+      # main's baseline and exits non-zero on a regression or new
+      # accessibility debt. --require-baseline fails with exit 2 before Chrome
+      # or the preview server starts if any target is missing from the
+      # baseline or incomparable (runs/preset/Lighthouse major/kind changed).
+      - name: Audit the PR build against main's baseline
         id: audit
         run: |
           mkdir -p .pulse
-          npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit --config .pulse/local.pulse.json \
+          npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit \
+            --base-url "$PULSE_BASE_URL" \
+            --require-baseline \
+            --start "npm run preview -- --host 127.0.0.1 --port 4321" \
+            --wait-for "$PULSE_BASE_URL/" \
             --summary "$PULSE_SUMMARY" \
-            --github-output \
-            --no-fail \
-            ${{ github.ref == 'refs/heads/main' && '--update-baseline' || '' }}
-          cat "$PULSE_SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+            --github-output
+
+      - name: Publish summary
+        if: always()
+        run: |
+          if [ -f "$PULSE_SUMMARY" ]; then
+            cat "$PULSE_SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pulse-report
-          path: .pulse/
-          if-no-files-found: ignore
-          include-hidden-files: true
+          path: .pulse/report.html
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Comment on pull request
@@ -107,7 +103,7 @@ jobs:
           PULSE_FAILED: ${{ steps.audit.outputs.failed }}
           PULSE_FAILED_COUNT: ${{ steps.audit.outputs['failed-count'] }}
           PULSE_AUDIT_ERRORS: ${{ steps.audit.outputs['audit-errors'] }}
-          PULSE_URL: ${{ env.PULSE_URL }}
+          PULSE_OUTCOME: ${{ steps.audit.outcome }}
           PULSE_SUMMARY: ${{ env.PULSE_SUMMARY }}
         with:
           script: |
@@ -122,11 +118,9 @@ jobs:
               summary = '## Pulse audit\n\nNo summary was produced. Check the workflow logs.';
             }
 
-            // The audit runs against the production build served locally.
-            summary = summary.replaceAll(process.env.PULSE_URL, 'Production build');
-
             // `failed` is a boolean since pulse-audit 0.2.0; the counts are separate outputs.
-            const failed = process.env.PULSE_FAILED === 'true';
+            // Fall back to the step outcome in case the audit exited before writing outputs.
+            const failed = process.env.PULSE_FAILED === 'true' || process.env.PULSE_OUTCOME === 'failure';
             const failedCount = Number(process.env.PULSE_FAILED_COUNT || 0);
             const auditErrors = Number(process.env.PULSE_AUDIT_ERRORS || 0);
             const reasons = [
@@ -145,7 +139,7 @@ jobs:
               '',
               `**Result:** ${status} · [workflow run](${runUrl}) · the HTML report is in the run's artifacts.`,
               '',
-              '<sub>Budgets live in `.pulse.json`. Run `npm run pulse:local` after `npm run build && npm run preview` to reproduce.</sub>',
+              '<sub>Budgets live in `.pulse.json`. Run `npm run build && npm run pulse:local` to reproduce against the local production build, or `npm run pulse` to smoke-check the deployed site.</sub>',
             ].join('\n');
 
             const { owner, repo } = context.repo;
@@ -174,17 +168,8 @@ jobs:
               });
             }
 
-      - name: Save baseline
-        # Only a green main run becomes the baseline, so a regression that slips
-        # through is never silently adopted as the new "normal".
-        if: github.ref == 'refs/heads/main' && steps.audit.outcome == 'success' && steps.audit.outputs.failed == 'false'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: .pulse/baseline.json
-          key: pulse-baseline-${{ github.sha }}
-
       - name: Fail when budgets regress
-        if: steps.audit.outputs.failed == 'true'
+        if: always() && steps.audit.outputs.failed == 'true'
         env:
           # Passed through env rather than interpolated into `run:` so a step
           # output can never be parsed as shell syntax.
