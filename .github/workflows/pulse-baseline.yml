@@ -59,6 +59,11 @@ jobs:
             echo "No previous successful pulse-baseline run on main; seeding the first baseline."
           fi
 
+      # Remap legacy production-keyed entries so the previous baseline compares
+      # against the local preview origin and no stale keys carry forward.
+      - name: Normalize previous baseline to the local preview origin
+        run: node scripts/pulse-baseline-local.mjs
+
       # Capture, do not gate: PRs already passed the gate before merging, so
       # this job records merged main with --fail-on none. The summary still
       # shows the delta against the previous main baseline. An audit that cannot
@@ -67,7 +72,6 @@ jobs:
       - name: Record the baseline from the main build
         run: |
           npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit \
-            --base-url "$PULSE_BASE_URL" \
             --start "npm run preview -- --host 127.0.0.1 --port 4321" \
             --wait-for "$PULSE_BASE_URL/" \
             --update-baseline \

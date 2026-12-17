@@ -8,13 +8,13 @@
       "name": "home",
       "label": "Home page load",
       "kind": "page",
-      "url": "https://mtlh.vercel.app/"
+      "url": "http://127.0.0.1:4321/"
     },
     {
       "name": "blog",
       "label": "Blog index load",
       "kind": "page",
-      "url": "https://mtlh.vercel.app/blog",
+      "url": "http://127.0.0.1:4321/blog",
       "expect": { "finalPath": "/blog" },
       "budgets": {
         "images": { "max": 61440, "regression": 10 }
@@ -24,7 +24,7 @@
       "name": "blog-post",
       "label": "Blog post load (Filmfront case study)",
       "kind": "page",
-      "url": "https://mtlh.vercel.app/filmfront-casestudy",
+      "url": "http://127.0.0.1:4321/filmfront-casestudy",
       "expect": { "finalPath": "/filmfront-casestudy" },
       "budgets": {
         "images": { "max": 32768, "regression": 10 }
@@ -34,7 +34,7 @@
       "name": "home-interaction",
       "label": "Home interaction",
       "kind": "ui",
-      "url": "https://mtlh.vercel.app/",
+      "url": "http://127.0.0.1:4321/",
       "steps": [
         { "action": "waitFor", "selector": "#main-content", "metric": "contentVisible" },
         { "action": "scroll", "selector": "#skills", "metric": "scrollToSkills" },

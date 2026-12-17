@@ -57,6 +57,11 @@ jobs:
           gh run download "$run_id" --name pulse-baseline --dir .pulse
           test -s .pulse/baseline.json
 
+      # Baselines captured before .pulse.json targeted the local preview origin
+      # are keyed by production URLs; remap them so this PR compares local builds.
+      - name: Normalize baseline to the local preview origin
+        run: node scripts/pulse-baseline-local.mjs
+
       - run: npm ci
 
       # Build THIS branch — the PR head, not main, not production.
@@ -72,7 +77,6 @@ jobs:
         run: |
           mkdir -p .pulse
           npx --yes "@mtlh/pulse-audit@$PULSE_VERSION" audit \
-            --base-url "$PULSE_BASE_URL" \
             --require-baseline \
             --start "npm run preview -- --host 127.0.0.1 --port 4321" \
             --wait-for "$PULSE_BASE_URL/" \

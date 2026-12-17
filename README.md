@@ -63,18 +63,18 @@ My Portfolio is made to highlight project work, made using both Astro + Tailwind
 
 All commands are run from the root of the project, from a terminal:
 
-| Command               | Action                                                                                     |
-| :-------------------- | :----------------------------------------------------------------------------------------- |
-| `npm install`         | Installs dependencies                                                                      |
-| `npm run dev`         | Starts local dev server at `localhost:3000`                                                |
-| `npm run build`       | Build your production site to `./dist/`                                                    |
-| `npm run preview`     | Preview your build locally, before deploying                                               |
-| `npm run format`      | Format codes with Prettier                                                                 |
-| `npm run lint:eslint` | Run Eslint                                                                                 |
-| `npm run check`       | Run Eslint & Prettier checks                                                               |
-| `npm run astro ...`   | Run CLI commands like `astro add`, `astro preview`                                         |
-| `npm run pulse`       | Audit the deployed site against `.pulse.json` absolute budgets                             |
-| `npm run pulse:local` | Audit the local production build against `.pulse.json` (starts/stops preview on port 4321) |
+| Command               | Action                                                                                                       |
+| :-------------------- | :----------------------------------------------------------------------------------------------------------- |
+| `npm install`         | Installs dependencies                                                                                        |
+| `npm run dev`         | Starts local dev server at `localhost:3000`                                                                  |
+| `npm run build`       | Build your production site to `./dist/`                                                                      |
+| `npm run preview`     | Preview your build locally, before deploying                                                                 |
+| `npm run format`      | Format codes with Prettier                                                                                   |
+| `npm run lint:eslint` | Run Eslint                                                                                                   |
+| `npm run check`       | Run Eslint & Prettier checks                                                                                 |
+| `npm run astro ...`   | Run CLI commands like `astro add`, `astro preview`                                                           |
+| `npm run pulse`       | Smoke-check the deployed site against `.pulse.json` absolute budgets (redirects local targets to production) |
+| `npm run pulse:local` | Audit the local production build against `.pulse.json` (starts/stops preview on port 4321)                   |
 
 ### Quality gates
 
@@ -87,27 +87,29 @@ npm run build
 npm run pulse:local    # starts/stops preview, writes .pulse/report.html
 ```
 
+The committed [`.pulse.json`](./.pulse.json) targets the local preview origin at
+`http://127.0.0.1:4321/`, so every audit line and report entry names the local stack.
+
 Every pull request runs [`.github/workflows/pulse-pr.yml`](./.github/workflows/pulse-pr.yml):
 it downloads the latest successful `pulse-baseline` artifact recorded on `main`, builds the PR
-commit, audits the resulting production output served locally on `http://127.0.0.1:4321/` via
-`--base-url`, and compares it with `--require-baseline`. It never updates the baseline or audits
+commit, serves the resulting production output locally on `http://127.0.0.1:4321/`, and audits
+those local targets with `--require-baseline`. It never updates the baseline or audits
 production from a PR. The result is posted as a sticky comment on the PR. The comment is updated
 in place on each push, so there is one comment per pull request rather than one per commit. The
 full HTML report is uploaded as the `pulse-report` artifact.
 
 Pushes to `main` and manual runs of
 [`.github/workflows/pulse-baseline.yml`](./.github/workflows/pulse-baseline.yml) build merged
-`main`, serve it locally the same way and record `.pulse/baseline.json` as the `pulse-baseline`
-workflow artifact with `--update-baseline --fail-on none`. Each run downloads the previous
-main baseline first, so the step summary tracks the benchmark delta across merges; it is a
-capture, never a gate. That workflow is the only baseline writer; the committed `.pulse.json`
-keeps canonical production URLs, and `--base-url` keeps them as baseline keys while fetching
-the local build.
+`main`, serve it locally on the same origin and record `.pulse/baseline.json` as the
+`pulse-baseline` workflow artifact with `--update-baseline --fail-on none`. Each run downloads
+the previous main baseline first, so the step summary tracks the benchmark delta across merges;
+it is a capture, never a gate. That workflow is the only baseline writer.
 
 Production is not audited by CI: the PR gate and main baseline compare local production
 builds in the same environment, on a pinned local port. `npm run pulse` remains available for
-an ad-hoc production smoke check against absolute budgets only, but it is never compared with
-the CI baseline artifact.
+an ad-hoc production smoke check: it passes `--base-url https://mtlh.vercel.app` to redirect
+the local `.pulse.json` targets at the deployed site against absolute budgets only, and it is
+never compared with the CI baseline artifact.
 
 ### Deployments
 
