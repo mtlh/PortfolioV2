@@ -1,7 +1,6 @@
 import type { PaginateFunction } from 'astro';
-import { getCollection, render } from 'astro:content';
-import type { CollectionEntry } from 'astro:content';
-import type { Post, Taxonomy } from '~/types';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import type { BlogPostsWidgetProps, Post, Taxonomy } from '~/types';
 import { APP_BLOG } from 'astrowind:config';
 import { cleanSlug, trimSlash, BLOG_BASE, POST_PERMALINK_PATTERN, CATEGORY_BASE, TAG_BASE } from './permalinks';
 
@@ -127,6 +126,16 @@ export const blogCategoryRobots = APP_BLOG.category.robots;
 export const blogTagRobots = APP_BLOG.tag.robots;
 
 export const blogPostsPerPage = APP_BLOG?.postsPerPage;
+
+/** Resolve the slotted defaults shared by the blog post widgets. */
+export const resolveBlogWidgetSlots = async (
+  slots: { render: (name: string) => Promise<string> },
+  props: Pick<BlogPostsWidgetProps, 'title' | 'information' | 'bg'>
+) => ({
+  title: props.title === undefined ? await slots.render('title') : props.title,
+  information: props.information === undefined ? await slots.render('information') : props.information,
+  bg: props.bg === undefined ? await slots.render('bg') : props.bg,
+});
 
 /** */
 export const fetchPosts = async (): Promise<Array<Post>> => {

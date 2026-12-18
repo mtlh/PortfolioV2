@@ -88,6 +88,14 @@ export interface Widget {
   classes?: Record<string, string | Record<string, string>>;
 }
 
+/** Shared props for widgets that render a grid of blog posts. */
+export interface BlogPostsWidgetProps extends Widget {
+  title?: string;
+  linkText?: string;
+  linkUrl?: string | URL;
+  information?: string;
+}
+
 export interface Headline {
   title?: string;
   subtitle?: string;

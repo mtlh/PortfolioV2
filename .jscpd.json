@@ -1,0 +1,21 @@
+{
+  "minTokens": 50,
+  "minLines": 5,
+  "reporters": ["console"],
+  "threshold": 0,
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.astro/**",
+    "**/*.md",
+    "**/*.json",
+    "**/*.svg",
+    "**/*.yaml",
+    "**/*.yml",
+    "**/*.webp",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.jpeg",
+    "**/*.gif"
+  ]
+}
