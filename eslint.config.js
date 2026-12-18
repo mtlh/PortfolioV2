@@ -8,13 +8,19 @@ import typescriptParser from '@typescript-eslint/parser';
 export default [
   js.configs.recommended,
   ...eslintPluginAstro.configs['flat/recommended'],
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.strict,
   {
     languageOptions: {
       globals: {
         ...globals.browser,
         ...globals.node,
       },
+    },
+    rules: {
+      'no-duplicate-imports': ['error', { includeExports: true }],
+      // Strict enables this already; keep it explicit so `any` can never sneak
+      // back in if the preset changes.
+      '@typescript-eslint/no-explicit-any': 'error',
     },
   },
   {
@@ -50,7 +56,6 @@ export default [
           destructuredArrayIgnorePattern: '^_',
         },
       ],
-      '@typescript-eslint/no-non-null-assertion': 'off',
     },
   },
   {

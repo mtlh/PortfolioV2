@@ -15,7 +15,7 @@ Node 22+ is required (see `.nvmrc` and `package.json` `engines`).
 | `npm run dev`         | Start the dev server at `localhost:3000`               |
 | `npm run build`       | Build the production site to `dist/`                   |
 | `npm run preview`     | Serve the production build locally (port 4321)         |
-| `npm run check`       | Astro, ESLint and Prettier checks                      |
+| `npm run check`       | Astro, ESLint, Prettier and duplication checks         |
 | `npm run fix`         | Auto-fix ESLint and Prettier issues                    |
 | `npm run pulse:local` | Audit the local production build against `.pulse.json` |
 
