@@ -55,9 +55,13 @@ import heroDevSvg from '~/assets/images/hero_dev.svg?url';
 
 <style>
   .hero-section {
-    /* Fill the viewport below the sticky 4rem header so the content sits centred. */
+    /* Fill at least the full viewport below the sticky 4rem header so the
+       content sits centred. Use the large viewport height (lvh) rather than
+       svh: on iPhone Safari the toolbar can be collapsed (or shorter than the
+       expanded state) on load, and svh would leave a gap that reveals the next
+       section. lvh is stable while scrolling, so the hero never resizes. */
     min-height: calc(100vh - 4rem);
-    min-height: calc(100svh - 4rem);
+    min-height: calc(100lvh - 4rem);
   }
 
   @media (max-height: 600px) and (max-width: 639px) {
