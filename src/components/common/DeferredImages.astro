@@ -1,15 +1,20 @@
 ---
 // Registers a single IntersectionObserver that hydrates the real image source
-// for every <DeferredImage> as it approaches the viewport. Inline and
+// for every <DeferredImage> as it enters the viewport. Inline and
 // dependency-free so it runs before any below-the-fold image is requested.
 // Also re-runs on astro:page-load so it keeps working if <ClientRouter /> is
 // ever re-enabled.
 //
-// The margin starts at 0 and widens to two viewports once the visitor starts
-// scrolling (or if the page opens already scrolled). Keeping the initial load
-// out of the picture protects the hero's LCP and request budget; widening on
-// scroll gives the icons enough lead time to arrive before they are seen, so
-// they no longer pop in late.
+// The first paint stays lean: until the visitor interacts, only images that
+// actually enter the viewport are fetched. As soon as there is any sign of
+// scrolling (touch/pointer down, wheel, scroll key, in-page anchor or the
+// scroll event itself), every remaining deferred image on the page starts
+// downloading immediately, and native lazy content images (project
+// screenshots, blog thumbnails, extras) get a five-viewport lookahead. A fixed
+// two-viewport IntersectionObserver margin could still be outrun by a fast
+// mobile fling on iOS, leaving blank icons, logos and screenshots streaming
+// in; hydrating on the first scroll intent gives every section maximum lead
+// time without adding a single request to the initial load budget.
 ---
 
 <noscript>
@@ -24,13 +29,10 @@
 
 <script is:inline>
   (() => {
-    // Two viewports of lookahead, so even a quick fling reaches images that are
-    // already hydrated. Only enabled after the visitor scrolls, so it costs
-    // nothing on the initial load.
-    const LOOKAHEAD_MARGIN = '200% 0px';
+    const SCROLL_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '];
 
     let observer;
-    let widened = false;
+    let hydrateAllRequested = false;
 
     const load = (img) => {
       // srcset first: setting src before srcset can make the browser start a
@@ -45,6 +47,34 @@
         img.src = src;
         img.removeAttribute('data-aw-src');
       }
+    };
+
+    // Native loading="lazy" images (project screenshots, blog thumbnails,
+    // extras) use a browser-defined lookahead that a fast fling can outrun.
+    // Give visible-layout lazy images within five viewports of the current
+    // position an eager fetch, progressively as the visitor scrolls, so they
+    // do not compete with the icons at the top of the page all at once.
+    const primeLazyImages = () => {
+      const lookahead = Math.max(window.innerHeight * 5, 3900);
+      const limit = window.innerHeight + lookahead;
+      document.querySelectorAll('img[loading="lazy"]').forEach((img) => {
+        if (img.getClientRects().length && img.getBoundingClientRect().top < limit) img.loading = 'eager';
+      });
+    };
+
+    const hydrateAll = () => {
+      hydrateAllRequested = true;
+      observer?.disconnect();
+      observer = undefined;
+      // Every deferred image, no matter how far down the page it sits, starts
+      // downloading now. Flip it to eager first: a lazy <img> whose src is set
+      // while it is still far below the viewport can stay queued in WebKit
+      // until it gets close again, which defeats the head start.
+      document.querySelectorAll('img[data-aw-src]').forEach((img) => {
+        img.loading = 'eager';
+        load(img);
+      });
+      primeLazyImages();
     };
 
     const observe = (rootMargin) => {
@@ -65,24 +95,20 @@
     const start = () => {
       const images = document.querySelectorAll('img[data-aw-src]');
       if (!('IntersectionObserver' in window)) {
-        images.forEach(load);
+        hydrateAll();
         return;
       }
-      // On a fresh document nothing loads until the image is actually visible;
-      // after the lookahead has kicked in, keep using the wider margin.
-      if (images.length) {
-        observe(widened || document.readyState === 'complete' ? LOOKAHEAD_MARGIN : '0px');
+      // A restored scroll position, or an interaction before DOMContentLoaded,
+      // means below-the-fold content may already be on screen.
+      if (hydrateAllRequested || window.scrollY > 0) {
+        hydrateAll();
+        return;
       }
+      if (images.length) observe('0px');
     };
 
-    const widen = () => {
-      if (widened || !document.querySelector('img[data-aw-src]')) return;
-      widened = true;
-      observe(LOOKAHEAD_MARGIN);
-    };
-
-    const widenIfScrolled = () => {
-      if (window.scrollY > 0) widen();
+    const hydrateIfScrolled = () => {
+      if (window.scrollY > 0) hydrateAll();
     };
 
     if (document.readyState === 'loading') {
@@ -90,14 +116,47 @@
     } else {
       start();
     }
-    // Scrolling is the moment the below-the-fold icons start to matter. Also
-    // covers a page opened with the browser's restored scroll position.
-    window.addEventListener('scroll', widen, { once: true, passive: true });
-    window.addEventListener('pageshow', widenIfScrolled);
+
+    // The first sign of scrolling intent hydrates the whole page. Touch and
+    // pointer start before the scroll itself moves, giving images a head start.
+    window.addEventListener('scroll', hydrateAll, { once: true, passive: true });
+    // Keep priming native lazy images ahead of the viewport as the visitor
+    // scrolls, throttled to one pass per animation frame.
+    let primeFrame = 0;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (primeFrame) return;
+        primeFrame = requestAnimationFrame(() => {
+          primeFrame = 0;
+          primeLazyImages();
+        });
+      },
+      { passive: true }
+    );
+    window.addEventListener('wheel', hydrateAll, { once: true, passive: true });
+    window.addEventListener('touchstart', hydrateAll, { once: true, passive: true });
+    window.addEventListener('pointerdown', hydrateAll, { once: true, passive: true });
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (SCROLL_KEYS.includes(event.key)) hydrateAll();
+      },
+      { passive: true }
+    );
+    document.addEventListener(
+      'click',
+      (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest('a[href^="#"]')) hydrateAll();
+      },
+      { capture: true, passive: true }
+    );
+    window.addEventListener('pageshow', hydrateIfScrolled);
     if (document.readyState === 'complete') {
-      setTimeout(widenIfScrolled, 0);
+      setTimeout(hydrateIfScrolled, 0);
     } else {
-      window.addEventListener('load', () => setTimeout(widenIfScrolled, 0), { once: true });
+      window.addEventListener('load', () => setTimeout(hydrateIfScrolled, 0), { once: true });
     }
     document.addEventListener('astro:page-load', start);
   })();

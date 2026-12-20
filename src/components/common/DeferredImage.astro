@@ -7,7 +7,9 @@
  * the hero were competing with the LCP background for bandwidth on first load.
  * This component keeps the real URL in `data-aw-src` and swaps it in from a
  * single shared IntersectionObserver (see `DeferredImages.astro`), so the
- * below-the-fold images cost nothing until they are actually needed.
+ * below-the-fold images cost nothing on first load. Once the visitor shows any
+ * intent to scroll, the controller hydrates every remaining image at once so a
+ * fast fling cannot outrun the lookahead.
  *
  * The intrinsic width/height (taken from Astro's image metadata) reserve the
  * correct box up front, so hydrating the source later cannot shift layout.
