@@ -5,6 +5,10 @@ dist/
 # pulse-audit reports and baseline
 .pulse/
 
+# local working artifacts (performance traces, scratch pages)
+perf/
+src/pages/concepts/
+
 # dependencies
 node_modules/
 

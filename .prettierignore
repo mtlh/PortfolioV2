@@ -3,3 +3,5 @@ node_modules
 .github
 .changeset
 .pulse
+perf
+src/pages/concepts
