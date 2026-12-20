@@ -113,48 +113,81 @@ const tools: Skill[] = [
         <h2 class="text-4xl md:text-5xl font-bold leading-tighter tracking-tighter font-heading">What I Know</h2>
       </div>
       <div class="relative mb-0 m-auto max-w-6xl">
-        <a
-          href="https://github.com/mtlh"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          aria-label="Matthew Harvey's GitHub contribution chart on GitHub (opens in a new tab)"
+        {/*
+          Below md the 663px-wide chart keeps its natural size inside a
+          horizontally scrollable region. Shrinking it to the ~358px mobile
+          content width scaled the 10px day cells down to ~5px, making the
+          chart nearly unreadable on phones. From md up there is enough room
+          to stretch it to the container as before.
+        */}
+        <div
+          class="-mx-4 -my-2 overflow-x-auto overscroll-x-contain px-4 py-2 md:mx-0 md:my-0 md:overflow-visible md:px-0 md:py-0"
+          role="region"
+          aria-label="GitHub contribution chart. Scroll horizontally to see the full year."
+          tabindex="0"
+          data-chart-scroll
         >
-          {/*
-            Plain <img> (not astro:assets <Image>) so the browser requests the
-            live service at runtime. Astro's <Image> downloads remote URLs at
-            build time, which froze the chart into a bundled SVG.
+          <a
+            href="https://github.com/mtlh"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block w-max min-w-full cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            aria-label="Matthew Harvey's GitHub contribution chart on GitHub (opens in a new tab)"
+          >
+            {/*
+              Plain <img> (not astro:assets <Image>) so the browser requests the
+              live service at runtime. Astro's <Image> downloads remote URLs at
+              build time, which froze the chart into a bundled SVG.
 
-            The intrinsic 663x104 dimensions reserve the correct aspect ratio
-            before the request starts, so lazy loading never shifts the page.
+              The intrinsic 663x104 dimensions reserve the correct aspect ratio
+              before the request starts, so lazy loading never shifts the page.
 
-            The URL lives in `data-aw-src` so the third-party request (and its
-            DNS/TLS handshake) only starts as the chart approaches the viewport.
-            `loading="lazy"` alone still fetched it during the LCP window.
-          */}
-          <img
-            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-            data-aw-src="https://ghchart.rshah.org/mtlh"
-            alt=""
-            width="663"
-            height="104"
-            loading="lazy"
-            decoding="async"
-            fetchpriority="low"
-            class="mx-auto h-auto rounded-md w-full"
-          />
-          <noscript>
+              The URL lives in `data-aw-src` so the third-party request (and its
+              DNS/TLS handshake) only starts as the chart approaches the viewport.
+              `loading="lazy"` alone still fetched it during the LCP window.
+            */}
             <img
-              src="https://ghchart.rshah.org/mtlh"
+              src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+              data-aw-src="https://ghchart.rshah.org/mtlh"
               alt=""
               width="663"
               height="104"
               loading="lazy"
               decoding="async"
-              class="mx-auto h-auto rounded-md w-full"
+              fetchpriority="low"
+              class="mx-auto h-auto w-[663px] max-w-none rounded-md md:w-full"
             />
-          </noscript>
-        </a>
+            <noscript>
+              <img
+                src="https://ghchart.rshah.org/mtlh"
+                alt=""
+                width="663"
+                height="104"
+                loading="lazy"
+                decoding="async"
+                class="mx-auto h-auto w-[663px] max-w-none rounded-md md:w-full"
+              />
+            </noscript>
+          </a>
+        </div>
+        {/*
+          Custom scrollbar below md: iOS Safari hides native scrollbars once
+          scrolling stops and ignores ::-webkit-scrollbar, so a small JS-synced
+          track/thumb keeps the chart's overflow visible on phones. Desktop and
+          tablet widths fit the chart without scrolling, so it is hidden there.
+        */}
+        <div
+          class="group mt-2 flex h-4 cursor-grab touch-none items-center select-none md:hidden"
+          data-chart-scrollbar
+          aria-hidden="true"
+        >
+          <div class="relative h-1 w-full rounded-full bg-slate-200 dark:bg-slate-800">
+            <div
+              class="absolute inset-y-0 left-0 rounded-full bg-slate-400 transition-colors group-hover:bg-slate-500 group-active:bg-slate-500 dark:bg-slate-500 dark:group-hover:bg-slate-400 dark:group-active:bg-slate-400"
+              data-chart-thumb
+            ></div>
+          </div>
+        </div>
       </div>
       <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3 my-12 dark:text-white">
         {[
@@ -204,3 +237,95 @@ const tools: Skill[] = [
     </div>
   </div>
 </section>
+
+<style>
+  [data-chart-scroll] {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  [data-chart-scroll]::-webkit-scrollbar {
+    display: none;
+  }
+</style>
+
+<script>
+  const scroll = document.querySelector<HTMLElement>('[data-chart-scroll]');
+  const bar = document.querySelector<HTMLElement>('[data-chart-scrollbar]');
+  const thumb = document.querySelector<HTMLElement>('[data-chart-thumb]');
+
+  if (scroll && bar && thumb) {
+    const maxScroll = () => scroll.scrollWidth - scroll.clientWidth;
+
+    const updateThumb = () => {
+      const max = maxScroll();
+
+      if (max <= 0) {
+        bar.style.visibility = 'hidden';
+        thumb.style.width = '100%';
+        thumb.style.left = '0%';
+        return;
+      }
+
+      bar.style.visibility = 'visible';
+
+      // Mirror the visible share of the chart, with a floor so extreme widths
+      // can still grab the thumb.
+      const widthPercent = Math.max((scroll.clientWidth / scroll.scrollWidth) * 100, 10);
+      const maxLeftPercent = 100 - widthPercent;
+      const progress = Math.min(Math.max(scroll.scrollLeft / max, 0), 1);
+
+      thumb.style.width = `${widthPercent}%`;
+      thumb.style.left = `${progress * maxLeftPercent}%`;
+    };
+
+    let dragging = false;
+    let dragOffset = 0;
+
+    const setFromPointer = (clientX: number) => {
+      const rect = bar.getBoundingClientRect();
+      const max = maxScroll();
+      if (max <= 0) return;
+
+      const thumbWidth = rect.width * Math.min(scroll.clientWidth / scroll.scrollWidth, 1);
+      const available = rect.width - thumbWidth;
+      if (available <= 0) return;
+
+      const left = Math.min(Math.max(clientX - rect.left - dragOffset, 0), available);
+      scroll.scrollLeft = (left / available) * max;
+    };
+
+    bar.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+      const thumbRect = thumb.getBoundingClientRect();
+      const onThumb = event.clientX >= thumbRect.left && event.clientX <= thumbRect.right;
+
+      dragOffset = onThumb ? event.clientX - thumbRect.left : thumbRect.width / 2;
+      dragging = true;
+      bar.setPointerCapture(event.pointerId);
+      event.preventDefault();
+
+      if (!onThumb) setFromPointer(event.clientX);
+      updateThumb();
+    });
+
+    bar.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+      setFromPointer(event.clientX);
+    });
+
+    const endDrag = (event: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      if (bar.hasPointerCapture(event.pointerId)) bar.releasePointerCapture(event.pointerId);
+    };
+
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+    scroll.addEventListener('scroll', updateThumb, { passive: true });
+    window.addEventListener('resize', updateThumb);
+
+    updateThumb();
+  }
+</script>
