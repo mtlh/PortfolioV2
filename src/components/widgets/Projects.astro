@@ -17,6 +17,7 @@ import iconHtmx from '~/assets/skills/icons/htmx_icon.webp';
 import iconTypescript from '~/assets/skills/icons/typescript-original.svg';
 import iconReact from '~/assets/skills/icons/react-original.svg';
 import iconNext from '~/assets/skills/icons/nextjs-original.svg';
+import iconNextDark from '~/assets/skills/icons/nextjs-dark.svg';
 import iconSupabase from '~/assets/skills/icons/supabase-plain.svg';
 import iconTurso from '~/assets/skills/icons/turso-plain.png';
 import iconGo from '~/assets/skills/icons/go-plain.svg';
@@ -40,6 +41,7 @@ type Project = {
 
 type Skill = {
   src: ImageMetadata;
+  srcDark?: ImageMetadata;
   label: string;
 };
 
@@ -96,7 +98,7 @@ const projects: Project[] = [
       { src: iconTailwind, label: 'Tailwind' },
       { src: iconTypescript, label: 'TypeScript' },
       { src: iconReact, label: 'React' },
-      { src: iconNext, label: 'Next.js' },
+      { src: iconNext, srcDark: iconNextDark, label: 'Next.js' },
       { src: iconSupabase, label: 'Supabase' },
     ],
   },
@@ -112,7 +114,7 @@ const projects: Project[] = [
     skills: [
       { src: iconTailwind, label: 'Tailwind' },
       { src: iconTypescript, label: 'TypeScript' },
-      { src: iconNext, label: 'Next.js' },
+      { src: iconNext, srcDark: iconNextDark, label: 'Next.js' },
       { src: iconPostgresql, label: 'Neon Postgres · Drizzle ORM' },
       { src: iconWorkOS, label: 'WorkOS' },
       { src: iconElectron, label: 'Electron' },
@@ -178,7 +180,28 @@ const projects: Project[] = [
                 <div class="grid max-w-none grid-cols-6 lg:flex lg:flex-wrap lg:justify-center gap-4 mt-auto">
                   {project.skills.map((skill) => (
                     <SkillTooltip label={skill.label}>
-                      <Image loading="lazy" src={skill.src} alt={skill.label} width={48} height={48} />
+                      {skill.srcDark ? (
+                        <>
+                          <Image
+                            loading="lazy"
+                            src={skill.src}
+                            alt={skill.label}
+                            width={48}
+                            height={48}
+                            class="dark:hidden"
+                          />
+                          <Image
+                            loading="lazy"
+                            src={skill.srcDark}
+                            alt={skill.label}
+                            width={48}
+                            height={48}
+                            class="hidden dark:block"
+                          />
+                        </>
+                      ) : (
+                        <Image loading="lazy" src={skill.src} alt={skill.label} width={48} height={48} />
+                      )}
                     </SkillTooltip>
                   ))}
                 </div>
