@@ -143,7 +143,8 @@ const tools: Skill[] = [
               before the request starts, so lazy loading never shifts the page.
 
               The URL lives in `data-aw-src` so the third-party request (and its
-              DNS/TLS handshake) only starts as the chart approaches the viewport.
+              DNS/TLS handshake) stays out of the LCP window and only starts once
+              the chart approaches the viewport or the visitor starts scrolling.
               `loading="lazy"` alone still fetched it during the LCP window.
             */}
             <img
