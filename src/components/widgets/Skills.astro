@@ -125,6 +125,7 @@ const tools: Skill[] = [
           role="region"
           aria-label="GitHub contribution chart. Scroll horizontally to see the full year."
           tabindex="0"
+          data-chart-scroll
         >
           <a
             href="https://github.com/mtlh"
@@ -169,9 +170,24 @@ const tools: Skill[] = [
             </noscript>
           </a>
         </div>
-        <p class="mt-1 text-center text-sm text-muted md:hidden" aria-hidden="true">
-          Swipe to see the full year
-        </p>
+        {/*
+          Custom scrollbar below md: iOS Safari hides native scrollbars once
+          scrolling stops and ignores ::-webkit-scrollbar, so a small JS-synced
+          track/thumb keeps the chart's overflow visible on phones. Desktop and
+          tablet widths fit the chart without scrolling, so it is hidden there.
+        */}
+        <div
+          class="group mt-2 flex h-4 cursor-grab touch-none items-center select-none md:hidden"
+          data-chart-scrollbar
+          aria-hidden="true"
+        >
+          <div class="relative h-1 w-full rounded-full bg-slate-200 dark:bg-slate-800">
+            <div
+              class="absolute inset-y-0 left-0 rounded-full bg-slate-400 transition-colors group-hover:bg-slate-500 group-active:bg-slate-500 dark:bg-slate-500 dark:group-hover:bg-slate-400 dark:group-active:bg-slate-400"
+              data-chart-thumb
+            ></div>
+          </div>
+        </div>
       </div>
       <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3 my-12 dark:text-white">
         {[
@@ -221,3 +237,95 @@ const tools: Skill[] = [
     </div>
   </div>
 </section>
+
+<style>
+  [data-chart-scroll] {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  [data-chart-scroll]::-webkit-scrollbar {
+    display: none;
+  }
+</style>
+
+<script>
+  const scroll = document.querySelector<HTMLElement>('[data-chart-scroll]');
+  const bar = document.querySelector<HTMLElement>('[data-chart-scrollbar]');
+  const thumb = document.querySelector<HTMLElement>('[data-chart-thumb]');
+
+  if (scroll && bar && thumb) {
+    const maxScroll = () => scroll.scrollWidth - scroll.clientWidth;
+
+    const updateThumb = () => {
+      const max = maxScroll();
+
+      if (max <= 0) {
+        bar.style.visibility = 'hidden';
+        thumb.style.width = '100%';
+        thumb.style.left = '0%';
+        return;
+      }
+
+      bar.style.visibility = 'visible';
+
+      // Mirror the visible share of the chart, with a floor so extreme widths
+      // can still grab the thumb.
+      const widthPercent = Math.max((scroll.clientWidth / scroll.scrollWidth) * 100, 10);
+      const maxLeftPercent = 100 - widthPercent;
+      const progress = Math.min(Math.max(scroll.scrollLeft / max, 0), 1);
+
+      thumb.style.width = `${widthPercent}%`;
+      thumb.style.left = `${progress * maxLeftPercent}%`;
+    };
+
+    let dragging = false;
+    let dragOffset = 0;
+
+    const setFromPointer = (clientX: number) => {
+      const rect = bar.getBoundingClientRect();
+      const max = maxScroll();
+      if (max <= 0) return;
+
+      const thumbWidth = rect.width * Math.min(scroll.clientWidth / scroll.scrollWidth, 1);
+      const available = rect.width - thumbWidth;
+      if (available <= 0) return;
+
+      const left = Math.min(Math.max(clientX - rect.left - dragOffset, 0), available);
+      scroll.scrollLeft = (left / available) * max;
+    };
+
+    bar.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+      const thumbRect = thumb.getBoundingClientRect();
+      const onThumb = event.clientX >= thumbRect.left && event.clientX <= thumbRect.right;
+
+      dragOffset = onThumb ? event.clientX - thumbRect.left : thumbRect.width / 2;
+      dragging = true;
+      bar.setPointerCapture(event.pointerId);
+      event.preventDefault();
+
+      if (!onThumb) setFromPointer(event.clientX);
+      updateThumb();
+    });
+
+    bar.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+      setFromPointer(event.clientX);
+    });
+
+    const endDrag = (event: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      if (bar.hasPointerCapture(event.pointerId)) bar.releasePointerCapture(event.pointerId);
+    };
+
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+    scroll.addEventListener('scroll', updateThumb, { passive: true });
+    window.addEventListener('resize', updateThumb);
+
+    updateThumb();
+  }
+</script>
