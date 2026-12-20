@@ -113,48 +113,65 @@ const tools: Skill[] = [
         <h2 class="text-4xl md:text-5xl font-bold leading-tighter tracking-tighter font-heading">What I Know</h2>
       </div>
       <div class="relative mb-0 m-auto max-w-6xl">
-        <a
-          href="https://github.com/mtlh"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          aria-label="Matthew Harvey's GitHub contribution chart on GitHub (opens in a new tab)"
+        {/*
+          Below md the 663px-wide chart keeps its natural size inside a
+          horizontally scrollable region. Shrinking it to the ~358px mobile
+          content width scaled the 10px day cells down to ~5px, making the
+          chart nearly unreadable on phones. From md up there is enough room
+          to stretch it to the container as before.
+        */}
+        <div
+          class="-mx-4 -my-2 overflow-x-auto overscroll-x-contain px-4 py-2 md:mx-0 md:my-0 md:overflow-visible md:px-0 md:py-0"
+          role="region"
+          aria-label="GitHub contribution chart. Scroll horizontally to see the full year."
+          tabindex="0"
         >
-          {/*
-            Plain <img> (not astro:assets <Image>) so the browser requests the
-            live service at runtime. Astro's <Image> downloads remote URLs at
-            build time, which froze the chart into a bundled SVG.
+          <a
+            href="https://github.com/mtlh"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block w-max min-w-full cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            aria-label="Matthew Harvey's GitHub contribution chart on GitHub (opens in a new tab)"
+          >
+            {/*
+              Plain <img> (not astro:assets <Image>) so the browser requests the
+              live service at runtime. Astro's <Image> downloads remote URLs at
+              build time, which froze the chart into a bundled SVG.
 
-            The intrinsic 663x104 dimensions reserve the correct aspect ratio
-            before the request starts, so lazy loading never shifts the page.
+              The intrinsic 663x104 dimensions reserve the correct aspect ratio
+              before the request starts, so lazy loading never shifts the page.
 
-            The URL lives in `data-aw-src` so the third-party request (and its
-            DNS/TLS handshake) only starts as the chart approaches the viewport.
-            `loading="lazy"` alone still fetched it during the LCP window.
-          */}
-          <img
-            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-            data-aw-src="https://ghchart.rshah.org/mtlh"
-            alt=""
-            width="663"
-            height="104"
-            loading="lazy"
-            decoding="async"
-            fetchpriority="low"
-            class="mx-auto h-auto rounded-md w-full"
-          />
-          <noscript>
+              The URL lives in `data-aw-src` so the third-party request (and its
+              DNS/TLS handshake) only starts as the chart approaches the viewport.
+              `loading="lazy"` alone still fetched it during the LCP window.
+            */}
             <img
-              src="https://ghchart.rshah.org/mtlh"
+              src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+              data-aw-src="https://ghchart.rshah.org/mtlh"
               alt=""
               width="663"
               height="104"
               loading="lazy"
               decoding="async"
-              class="mx-auto h-auto rounded-md w-full"
+              fetchpriority="low"
+              class="mx-auto h-auto w-[663px] max-w-none rounded-md md:w-full"
             />
-          </noscript>
-        </a>
+            <noscript>
+              <img
+                src="https://ghchart.rshah.org/mtlh"
+                alt=""
+                width="663"
+                height="104"
+                loading="lazy"
+                decoding="async"
+                class="mx-auto h-auto w-[663px] max-w-none rounded-md md:w-full"
+              />
+            </noscript>
+          </a>
+        </div>
+        <p class="mt-1 text-center text-sm text-muted md:hidden" aria-hidden="true">
+          Swipe to see the full year
+        </p>
       </div>
       <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3 my-12 dark:text-white">
         {[
