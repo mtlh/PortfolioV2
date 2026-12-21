@@ -5,7 +5,7 @@ Guidance for AI agents working in this repository.
 ## Project
 
 Matthew Harvey's portfolio: an Astro + Tailwind CSS site with blog/case-study content.
-Node 22+ is required (see `.nvmrc` and `package.json` `engines`).
+Node 26+ is required (see `.nvmrc` and `package.json` `engines`).
 
 ## Commands
 

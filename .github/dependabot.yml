@@ -72,3 +72,10 @@ updates:
       time: '06:00'
       timezone: Europe/London
     open-pull-requests-limit: 3
+    ignore:
+      # Keep the container runtime aligned with `.nvmrc`, `engines.node` and
+      # the CI matrix. A Node major upgrade should be a deliberate, tested
+      # change rather than an automatic Dependabot PR.
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major
