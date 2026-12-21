@@ -2,8 +2,8 @@
 
 # Pinned by digest so a re-tagged or compromised upstream tag cannot silently
 # change what gets built. Dependabot (docker ecosystem) keeps these current.
-# node 22 matches `engines.node`, `.nvmrc` and the CI workflows.
-FROM node:26-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS base
+# node 26 (Active LTS) matches `engines.node`, `.nvmrc` and the CI workflows.
+FROM node:26-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f AS base
 WORKDIR /app
 
 # Build-stage npm defaults: no update notices, funding spam or audit requests.
