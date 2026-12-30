@@ -10,7 +10,7 @@ import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
 import partytown from '@astrojs/partytown';
 import icon from 'astro-icon';
-import compress from 'astro-compress';
+import svgCompress from './vendor/svg-compress';
 import type { AstroIntegration } from 'astro';
 
 import astrowind from './vendor/integration';
@@ -111,26 +111,14 @@ export default defineConfig({
       })
     ),
 
-    compress({
-      // csso off on purpose: its parser doesn't understand the media range
-      // syntax Tailwind v4 emits for breakpoints (`@media (width>=48rem)`) and
-      // silently drops every one of those blocks — the site then renders as if
-      // all `md:`/`lg:` classes were missing. lightningcss parses it correctly.
-      CSS: { csso: false, lightningcss: { minify: true } },
-      HTML: {
-        'html-minifier-terser': {
-          removeAttributeQuotes: false,
-        },
-      },
-      Image: false,
-      JavaScript: true,
-      // SVGs are the icons behind every skill and project card (raw devicon
-      // exports carry editor metadata and redundant precision). SVGO strips
-      // that without touching the geometry, cutting the icon payload roughly
-      // 40% (e.g. hero_dev.svg 11.9 kB -> 9.2 kB).
-      SVG: true,
-      Logger: 1,
-    }),
+    // SVGs are the icons behind every skill and project card (raw devicon
+    // exports carry editor metadata and redundant precision). The local
+    // integration runs SVGO over the emitted files, cutting the icon payload
+    // roughly 40% (e.g. hero_dev.svg 11.9 kB -> 9.2 kB) without touching the
+    // geometry. It replaces astro-compress, whose html-minifier-terser
+    // dependency has no patched release; Vite already minifies the inlined
+    // JS/CSS, so only HTML minification is lost.
+    svgCompress(),
 
     astrowind({
       config: './src/config.yaml',

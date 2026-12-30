@@ -48,7 +48,6 @@
     "@types/mdx": "^2.0.14",
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.76.0",
-    "astro-compress": "^2.4.4",
     "astro-eslint-parser": "^3.2.0",
     "eslint": "^10.17.0",
     "eslint-plugin-astro": "^3.2.3",
@@ -60,6 +59,7 @@
     "prettier-plugin-astro": "^1.1.2",
     "reading-time": "^1.5.0",
     "sharp": "^0.35.6",
+    "svgo": "^4.1.0",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
@@ -67,10 +67,6 @@
   },
   "overrides": {
     "yaml": ">=2.8.3",
-    "astro-compress": {
-      "sharp": "^0.35.6",
-      "svgo": "^4.1.0"
-    },
     "@tailwindcss/typography": {
       "postcss-selector-parser": "^6.1.6"
     },
